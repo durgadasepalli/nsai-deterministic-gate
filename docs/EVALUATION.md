@@ -80,6 +80,26 @@ example when the rate field was clamped to 18% but the message still quotes 25%.
 - Stop Ollama afterwards with `docker rm -f ollama-eval` (the models stay in the volume).
 - Latency is the full model call on the machine used and says nothing about the gate's own cost.
 
+## Labelled fixture study
+
+Besides the live-model runs, `FixtureStudy` checks 22 hand-written answers whose expected rule
+IDs were written down before running: ordinary answers (including the inclusive bounds),
+rates out of range, missing fields, bad term or currency, guarantee wording, a combined failure,
+three malformed (non-JSON) answers, non-numeric/empty/null values, an unknown intent, and
+answers with conflicting rates. Five are labelled as repairable by clamping.
+
+```bash
+./gradlew :nsai-gate-eval:fixtureStudy    # functional results: build/eval/fixtures/functional.tsv
+./gradlew :nsai-gate-eval:fixtureTiming   # exploratory timing in 5 fresh JVMs, then a summary
+```
+
+The functional run prints the confusion counts, exact rule-ID agreement and repair results;
+`FixtureStudyTest` fails the build if any fixture stops matching its label. The timing run warms
+each path (raw pass-through, reject-only, evaluate-then-repair) with 22,000 items, then times
+12 rounds of 2,200-item batches per path in each of 5 JVMs (256 MB heap), rotating the path order.
+It reports the mean, median and nearest-rank P95 of the batch means. It measures the connector
+only: no Spring proxy, logging, model call or network, so treat it as exploratory.
+
 ## Results (2026-11-24)
 
 Setup: Ollama in Docker on a Windows laptop (CPU only), llama3.2:latest (`a80c4f17acd5`, 2.0 GB)
