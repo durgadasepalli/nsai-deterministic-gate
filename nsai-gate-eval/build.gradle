@@ -20,3 +20,33 @@ application {
 tasks.named('run') {
     workingDir = rootProject.projectDir
 }
+
+// Labelled 22-fixture study (functional results) and its exploratory timing in fresh JVMs
+def evalMain = { task, String... args ->
+    task.group = 'evaluation'
+    task.classpath = sourceSets.main.runtimeClasspath
+    task.mainClass = 'com.durgaprasad.nsai.eval.FixtureStudy'
+    task.workingDir = rootProject.projectDir
+    task.args = args as List
+}
+
+tasks.register('fixtureStudy', JavaExec) { evalMain(it, '--mode', 'functional') }
+
+def forks = (1..5).collect { n ->
+    tasks.register("fixtureTimingFork$n", JavaExec) {
+        evalMain(it, '--mode', 'timing', '--fork', "$n")
+        jvmArgs '-Xms256m', '-Xmx256m'
+        if (n == 1) {
+            doFirst { delete rootProject.file('build/eval/fixtures/timing.csv') }
+        } else {
+            mustRunAfter "fixtureTimingFork${n - 1}"
+        }
+    }
+}
+
+tasks.register('fixtureTiming', JavaExec) {
+    description = 'Times the fixture suite in 5 fresh JVMs and prints the summary'
+    evalMain(it, '--mode', 'timing-summary')
+    dependsOn forks
+    mustRunAfter forks
+}

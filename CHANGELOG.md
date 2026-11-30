@@ -12,6 +12,9 @@ All notable changes to this project are documented here. The format follows
   modes) and with an independent reference check of the policy, and writes one CSV row per answer.
   See `docs/EVALUATION.md`. Answers wrapped in a Markdown code fence are reported as a format
   problem (`oracle_fenced`), separately from policy violations.
+- Labelled fixture study in the harness: 22 hand-written answers with expected rule IDs, run with
+  `./gradlew :nsai-gate-eval:fixtureStudy`, plus an exploratory timing run in fresh JVMs
+  (`fixtureTiming`).
 
 ### Fixed
 - A JSON field set to `null` (for example `"clientId": null`) now counts as missing. Before, the
