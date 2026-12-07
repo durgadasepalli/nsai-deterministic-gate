@@ -114,6 +114,23 @@ try {
 }
 ```
 
+### What the gate covers, and what it doesn't
+
+The gate checks the **return value** of the annotated method, after the method has run.
+
+- **Keep the guarded method free of side effects.** Generate the answer in the guarded method,
+  and act on it (write to a database, call another API, send a message) only after it returns.
+  Anything the method does before returning has already happened when the check runs, and is not
+  undone if the answer is rejected.
+- **Retries are the caller's decision.** The gate never calls the model again; in SOFT_REPAIR mode
+  it re-checks the repaired text locally. If your code retries after a
+  `ComplianceViolationException`, each retry calls the model again, so put an idempotency key on
+  any write that follows the check.
+- **Only calls through the Spring proxy are checked.** A call from another method in the same
+  class (self-invocation) bypasses the gate, as with any Spring AOP advice.
+- **Repair changes only the checked field.** If the customer message repeats the original value,
+  it is not rewritten. Build customer-facing text from the validated fields, or use HARD_REJECT.
+
 ## Writing rules
 In the demo, rules live in [`nsai-gate-demo/src/main/resources/nsai-rules.yaml`](nsai-gate-demo/src/main/resources/nsai-rules.yaml). With Docker the file is mounted, so a rule change needs no rebuild.
 
