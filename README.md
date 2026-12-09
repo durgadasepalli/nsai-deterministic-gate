@@ -78,13 +78,13 @@ The library is the `nsai-gate-spring-boot-starter` module; `nsai-gate-demo` is t
 
 Add it from Maven Central:
 ```groovy
-dependencies { implementation 'io.github.durgadasepalli:nsai-gate-spring-boot-starter:1.5.0' }
+dependencies { implementation 'io.github.durgadasepalli:nsai-gate-spring-boot-starter:1.6.0' }
 ```
 ```xml
 <dependency>
     <groupId>io.github.durgadasepalli</groupId>
     <artifactId>nsai-gate-spring-boot-starter</artifactId>
-    <version>1.5.0</version>
+    <version>1.6.0</version>
 </dependency>
 ```
 ```yaml
