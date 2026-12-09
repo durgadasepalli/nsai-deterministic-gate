@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.6.0] - 2026-12-07
 
 ### Added
 - Evaluation harness (`nsai-gate-eval`, not published): sends a fixed set of 20 loan requests to
@@ -15,6 +15,9 @@ All notable changes to this project are documented here. The format follows
 - Labelled fixture study in the harness: 22 hand-written answers with expected rule IDs, run with
   `./gradlew :nsai-gate-eval:fixtureStudy`, plus an exploratory timing run in fresh JVMs
   (`fixtureTiming`).
+- README section "What the gate covers, and what it doesn't": the gate checks a method's return
+  value after the method has run, so side effects inside the method are not undone, retries are
+  the caller's responsibility, and self-invocation bypasses the Spring proxy.
 
 ### Fixed
 - A JSON field set to `null` (for example `"clientId": null`) now counts as missing. Before, the
@@ -103,5 +106,6 @@ YAML or Neo4j.
 - The cache test measured a Mockito stub instead of the cache; it now checks Caffeine's
   hit/miss counters on the real Spring proxy. (#6)
 
+[1.6.0]: https://github.com/durgadasepalli/nsai-deterministic-gate/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/durgadasepalli/nsai-deterministic-gate/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/durgadasepalli/nsai-deterministic-gate/compare/v1.3.0...v1.4.0
