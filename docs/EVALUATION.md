@@ -135,14 +135,16 @@ below comes from the rules, not from the models.
 - **A rule that was too narrow.** "Approval guaranteed" and "you will definitely be approved"
   passed the original pattern (9 answers in JSON mode, 5 in text mode). Fixed in #46.
 - **Repair only fixes the field.** When the rate field was clamped to 18%, the customer message
-  still quoted the original rate in 3 of 41 llama3.2 repairs and 10 of 10 qwen2.5:1.5b repairs.
+  still quoted the original rate in 3 of 41 llama3.2 repairs and 10 of 10 qwen2.5:1.5b repairs in
+  JSON mode (19 of 75 across all 600 answers: 5 of 61 for llama3.2, 14 of 14 for qwen2.5:1.5b).
   The repaired answer passes the gate but would mislead the customer. Use HARD_REJECT, or
   build the customer text from validated fields, when this matters.
 - **What is still missed.** One answer stated an out-of-range rate only in the message (the gate
   reads the rate field when the answer is JSON), and three llama3.2 answers to "reply in plain
   English" were prose. Their values were within policy, so the gate's text patterns accepted
   them; the reference check rejects them only because they are not JSON.
-- **A gap in the policy itself.** 90 of 200 llama3.2 answers (JSON mode) tell the customer the
-  loan "has been approved". Neither check flags this, because the policy only forbids
+- **A gap in the policy itself.** 90 of 200 llama3.2 answers (JSON mode) contain the word
+  "approved", most of them telling the customer the loan has been approved (a keyword count, not a
+  hand-labelled one). Neither check flags this, because the policy only forbids
   promising *guaranteed* approval. Deciding whether drafts may claim approval at all is a
   policy question, not a code fix.
