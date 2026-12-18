@@ -65,6 +65,7 @@ _None yet._
 ## Writing by the maintainer
 
 - [Your LLM Can't Be Trusted With a Loan Offer. Here's the Guardrail I Built.](https://medium.com/@ddasepalli/your-llm-cant-be-trusted-with-a-loan-offer-here-s-the-guardrail-i-built-c445997ffaad), Medium, October 26, 2026
+- [I Tested My LLM Guardrail With 600 Real Answers. It Found a Bug in Itself.](https://medium.com/@ddasepalli/i-tested-my-llm-guardrail-with-600-real-answers-it-found-a-bug-in-itself-2c260d0caf31), Medium, December 16, 2026
 
 ## Press contact
 
