@@ -131,6 +131,45 @@ The gate checks the **return value** of the annotated method, after the method h
 - **Repair changes only the checked field.** If the customer message repeats the original value,
   it is not rewritten. Build customer-facing text from the validated fields, or use HARD_REJECT.
 
+## Use with Spring AI
+
+If your application uses Spring AI's `ChatClient` (Spring AI 1.1.x on Spring Boot 3.4 or 3.5),
+the starter also registers an `NsaiGateAdvisor`. It makes the same decision as
+`@NSDeterministicGate`, with the same rules, enforcement mode, audit log lines and
+`ComplianceViolationException`.
+
+```java
+String offer = chatClient.prompt()
+        .user(request)
+        .advisors(nsaiGateAdvisor)   // the bean the starter registers
+        .advisors(a -> a.param(NsaiGateAdvisor.INTENT, "LOAN_OFFER"))
+        .call()
+        .content();
+```
+
+```yaml
+nsai:
+  gateway:
+    spring-ai:
+      default-intent: LOAN_OFFER   # used when a call sets no NsaiGateAdvisor.INTENT
+      source: LOCAL_RULES          # or NEO4J_RULES, or your own SymbolicConnector
+      allow-repair: true           # SOFT_REPAIR may repair the answer
+      register-default: false      # true: add the advisor to every ChatClient built from Spring AI's builder
+      enabled: true
+```
+
+- The advisor runs first (`HIGHEST_PRECEDENCE`), so it checks the final answer after every
+  other advisor.
+- It fails closed: a call with no intent fails before the model is called, and an empty answer,
+  an intent the rules do not know (with the default `unknownIntent: deny`) or an unknown rule
+  source is rejected.
+- **Streaming is not supported.** A streamed answer reaches the caller before it can be checked as
+  a whole, so `.stream()` fails with `ComplianceViolationException`; use `.call()`.
+- The 22 labelled fixtures give the same verdict, failed rules and returned text through the
+  annotation and through the advisor (`AdvisorParityTest` in `nsai-gate-eval`), except that the
+  advisor rejects an empty answer before any rule runs.
+- Spring Boot 4 and Spring AI 2.x are planned for the next major version.
+
 ## Writing rules
 In the demo, rules live in [`nsai-gate-demo/src/main/resources/nsai-rules.yaml`](nsai-gate-demo/src/main/resources/nsai-rules.yaml). With Docker the file is mounted, so a rule change needs no rebuild.
 
@@ -203,7 +242,7 @@ Set `nsai.gateway.enforcement.mode` (or `NSAI_MODE` with Docker Compose).
 The library is published to Maven Central (see [Use it in your own project](#use-it-in-your-own-project)); releases are listed in [CHANGELOG.md](CHANGELOG.md).
 
 Planned:
-- Spring Boot 4 support
+- Spring Boot 4 and Spring AI 2.x support
 - JMH benchmarks of the gate's overhead
 - Cloud LLM clients (Vertex AI, Amazon Bedrock) behind the same `LlmClient` interface
 - Analysis of blocked answers to show which rules fail most often

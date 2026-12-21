@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Spring AI integration: `NsaiGateAdvisor`, a `ChatClient` advisor that makes the same decision as
+  `@NSDeterministicGate`. It is registered automatically when Spring AI 1.1.x is on the classpath
+  (Spring AI stays an optional dependency) and is set with `nsai.gateway.spring-ai.*`
+  (`default-intent`, `source`, `allow-repair`, `register-default`, `enabled`). The intent is set per
+  call with the `NsaiGateAdvisor.INTENT` parameter. The advisor fails closed on a missing intent,
+  an empty answer or an unknown rule source, and streaming calls are rejected. See "Use with
+  Spring AI" in the README.
+- `AdvisorParityTest` in `nsai-gate-eval`: the 22 labelled fixtures give the same result through
+  the annotation and through the advisor, in both enforcement modes.
+
+### Changed
+- The gate's decision moved from `DeterministicGateAspect` into `GateEnforcer`, which the aspect
+  and the advisor share. Behaviour, log lines (and their logger name) and exceptions are unchanged.
+
 ## [1.6.0] - 2026-12-08
 
 ### Added

@@ -8,6 +8,9 @@ allprojects {
     version = '1.7.0-SNAPSHOT'
 }
 
+// Optional Spring AI integration. Spring AI 1.1.x supports Spring Boot 3.4 and 3.5 (2.x needs Boot 4).
+ext.springAiVersion = '1.1.8'
+
 subprojects {
     apply plugin: 'java'
     apply plugin: 'jacoco'
