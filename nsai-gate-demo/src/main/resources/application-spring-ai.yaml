@@ -1,0 +1,11 @@
+# Spring AI demo: the same requests through ChatClient + NsaiGateAdvisor.
+# Use together with the local profile (rules and mock/Ollama LLM):
+#   ./gradlew :nsai-gate-demo:bootRun --args='--spring.profiles.active=local,spring-ai'
+
+nsai:
+  demo:
+    run-on-startup: false        # skip the annotation demo, run only the Spring AI one
+  gateway:
+    spring-ai:
+      source: LOCAL_RULES
+      default-intent: LOAN_OFFER

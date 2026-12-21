@@ -170,6 +170,14 @@ nsai:
   advisor rejects an empty answer before any rule runs.
 - Spring Boot 4 and Spring AI 2.x are planned for the next major version.
 
+Try it in the demo: the `spring-ai` profile sends the same three requests through a `ChatClient`
+with the advisor (mock LLM by default, no API key):
+
+```bash
+./gradlew :nsai-gate-demo:bootRun --args='--spring.profiles.active=local,spring-ai'
+# Windows (PowerShell): .\gradlew.bat :nsai-gate-demo:bootRun --args='--spring.profiles.active=local,spring-ai'
+```
+
 ## Writing rules
 In the demo, rules live in [`nsai-gate-demo/src/main/resources/nsai-rules.yaml`](nsai-gate-demo/src/main/resources/nsai-rules.yaml). With Docker the file is mounted, so a rule change needs no rebuild.
 
