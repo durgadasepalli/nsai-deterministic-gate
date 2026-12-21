@@ -8,6 +8,8 @@ dependencies {
     implementation project(':nsai-gate-spring-boot-starter')
     // The demo can run in graph mode, so it brings the optional Neo4j driver
     implementation 'org.neo4j.driver:neo4j-java-driver'
+    // The spring-ai profile shows the gate as a Spring AI ChatClient advisor
+    implementation "org.springframework.ai:spring-ai-client-chat:${springAiVersion}"
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     // Real Neo4j in Docker for the graph-mode tests (skipped when Docker is not running)

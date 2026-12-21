@@ -16,6 +16,8 @@ All notable changes to this project are documented here. The format follows
   Spring AI" in the README.
 - `AdvisorParityTest` in `nsai-gate-eval`: the 22 labelled fixtures give the same result through
   the annotation and through the advisor, in both enforcement modes.
+- Demo profile `spring-ai`: the three sample requests through a Spring AI `ChatClient` with the
+  advisor, using the demo's mock or Ollama LLM (run with `--spring.profiles.active=local,spring-ai`).
 
 ### Changed
 - The gate's decision moved from `DeterministicGateAspect` into `GateEnforcer`, which the aspect
