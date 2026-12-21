@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.7.0] - 2026-12-21
 
 ### Added
 - Spring AI integration: `NsaiGateAdvisor`, a `ChatClient` advisor that makes the same decision as
@@ -125,6 +125,7 @@ YAML or Neo4j.
 - The cache test measured a Mockito stub instead of the cache; it now checks Caffeine's
   hit/miss counters on the real Spring proxy. (#6)
 
+[1.7.0]: https://github.com/durgadasepalli/nsai-deterministic-gate/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/durgadasepalli/nsai-deterministic-gate/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/durgadasepalli/nsai-deterministic-gate/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/durgadasepalli/nsai-deterministic-gate/compare/v1.3.0...v1.4.0

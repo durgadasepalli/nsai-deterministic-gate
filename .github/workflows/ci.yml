@@ -70,6 +70,8 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Build image and run demo
+        # bash with pipefail: a failed build or demo fails this step, not only the verdict check
+        shell: bash
         run: docker compose run --rm -T --build nsai-demo | tee demo.log
 
       - name: Check demo verdicts
@@ -87,6 +89,8 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Build image and run demo against Neo4j
+        # bash with pipefail: a failed build or demo fails this step, not only the verdict check
+        shell: bash
         run: docker compose -f compose.yaml -f compose.neo4j.yaml run --rm -T --build nsai-demo | tee demo.log
 
       - name: Check demo verdicts
