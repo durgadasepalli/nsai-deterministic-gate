@@ -26,9 +26,12 @@ dependencies {
 
     // Graph mode is optional: applications that use it add the Neo4j driver themselves
     compileOnly 'org.neo4j.driver:neo4j-java-driver'
+    // Spring AI is optional too: NsaiGateAdvisor is registered only when Spring AI is on the classpath
+    compileOnly "org.springframework.ai:spring-ai-client-chat:${springAiVersion}"
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.neo4j.driver:neo4j-java-driver'
+    testImplementation "org.springframework.ai:spring-ai-client-chat:${springAiVersion}"
 }
 
 publishing {

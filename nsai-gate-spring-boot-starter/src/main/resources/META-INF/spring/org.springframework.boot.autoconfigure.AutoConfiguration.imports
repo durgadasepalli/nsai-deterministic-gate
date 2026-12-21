@@ -1,3 +1,4 @@
 com.durgaprasad.nsai.gate.config.NsaiGateAutoConfiguration
 com.durgaprasad.nsai.local.LocalModeConfiguration
 com.durgaprasad.nsai.graph.GraphRulesConfiguration
+com.durgaprasad.nsai.springai.NsaiSpringAiAutoConfiguration
