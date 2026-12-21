@@ -5,7 +5,7 @@ plugins {
 
 allprojects {
     group = 'io.github.durgadasepalli'
-    version = '1.7.0-SNAPSHOT'
+    version = '1.7.0'
 }
 
 // Optional Spring AI integration. Spring AI 1.1.x supports Spring Boot 3.4 and 3.5 (2.x needs Boot 4).
