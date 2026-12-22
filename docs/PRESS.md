@@ -18,13 +18,13 @@ Rules are written in YAML or stored in a Neo4j graph, where one policy can be sh
 |---|---|
 | Repository | https://github.com/durgadasepalli/nsai-deterministic-gate |
 | License | Apache License 2.0 |
-| Language / framework | Java 17 and 21, Spring Boot 3.5 |
+| Language / framework | Java 17 and 21, Spring Boot 3.5; optional Spring AI 1.1 `ChatClient` advisor |
 | Rule sources | YAML file; Neo4j graph with rule inheritance |
 | LLM clients | Mock (for tests and demos); any local model via Ollama |
 | First public commit | April 13, 2026 |
-| Latest release | [v1.6.0](https://github.com/durgadasepalli/nsai-deterministic-gate/releases/tag/v1.6.0), December 8, 2026 |
+| Latest release | [v1.7.0](https://github.com/durgadasepalli/nsai-deterministic-gate/releases/tag/v1.7.0), December 21, 2026 |
 | Maven Central | [`io.github.durgadasepalli:nsai-gate-spring-boot-starter`](https://central.sonatype.com/artifact/io.github.durgadasepalli/nsai-gate-spring-boot-starter) |
-| Automated tests | 164, including integration tests against a real Neo4j, run on Java 17 and 21 for every change |
+| Automated tests | 184, including integration tests against a real Neo4j, run on Java 17 and 21 for every change |
 | Evaluation | 600 answers from two local models (llama3.2, qwen2.5) checked by the gate and an independent reference check; see [`docs/EVALUATION.md`](EVALUATION.md) |
 | Maintainer | Durga Prasad Dasepalli |
 
@@ -50,7 +50,7 @@ Images in this repository may be used in articles about the project, with credit
   author  = {Dasepalli, Durga Prasad},
   title   = {nsai-deterministic-gate: deterministic guardrails for LLM output in Spring Boot},
   year    = {2026},
-  version = {1.6.0},
+  version = {1.7.0},
   url     = {https://github.com/durgadasepalli/nsai-deterministic-gate},
   license = {Apache-2.0}
 }
