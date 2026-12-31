@@ -7,6 +7,8 @@ description = 'Evaluation harness: runs local LLMs through the gate and records 
 dependencies {
     implementation project(':nsai-gate-spring-boot-starter')
     implementation 'com.fasterxml.jackson.core:jackson-databind'
+    // Baseline: the same lending policy as Jakarta Bean Validation annotations on a DTO
+    implementation 'org.hibernate.validator:hibernate-validator'
 
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testImplementation 'org.assertj:assertj-core'

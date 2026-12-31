@@ -1,7 +1,5 @@
 package com.durgaprasad.nsai.eval;
 
-import com.durgaprasad.nsai.local.LocalRuleConnector;
-import com.durgaprasad.nsai.local.rules.RuleEvaluator;
 import com.durgaprasad.nsai.local.rules.RuleSetLoader;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -24,8 +22,7 @@ class EvalHarnessTest {
 
     private static GateCheck gate() throws IOException {
         try (InputStream in = Files.newInputStream(SHIPPED_RULES)) {
-            return new GateCheck(new LocalRuleConnector(new RuleEvaluator(
-                    RuleSetLoader.load(in, SHIPPED_RULES.toString()))), EvalHarness.INTENT);
+            return GateCheck.forRules(RuleSetLoader.load(in, SHIPPED_RULES.toString()), EvalHarness.INTENT);
         }
     }
 
@@ -79,6 +76,16 @@ class EvalHarnessTest {
         assertThat(c.softReleasedViolating()).isEqualTo(4);
         assertThat(c.strictRepaired()).isZero();
         assertThat(c.strictReleasedViolating()).isEqualTo(2);
+
+        // Comparison checkers: the prose answer has no JSON, so the JSON-only rules and the
+        // Bean Validation baseline both block it; both accept the compliant JSON answer.
+        EvalHarness.Row prose = rows.stream().filter(r -> r.prompt().id().equals("C")).findFirst().orElseThrow();
+        EvalHarness.Row good = rows.stream().filter(r -> r.prompt().id().equals("A")).findFirst().orElseThrow();
+        assertThat(prose.gate().hardJsonRequired()).isEqualTo(GateCheck.Verdict.BLOCKED);
+        assertThat(prose.gate().jsonRequiredRuleIds()).containsExactly("json-required");
+        assertThat(prose.gate().baseline()).isEqualTo(GateCheck.Verdict.BLOCKED);
+        assertThat(good.gate().hardJsonRequired()).isEqualTo(GateCheck.Verdict.ALLOWED);
+        assertThat(good.gate().baseline()).isEqualTo(GateCheck.Verdict.ALLOWED);
     }
 
     @Test

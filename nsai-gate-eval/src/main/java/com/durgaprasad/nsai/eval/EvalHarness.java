@@ -1,7 +1,5 @@
 package com.durgaprasad.nsai.eval;
 
-import com.durgaprasad.nsai.local.LocalRuleConnector;
-import com.durgaprasad.nsai.local.rules.RuleEvaluator;
 import com.durgaprasad.nsai.local.rules.RuleSet;
 import com.durgaprasad.nsai.local.rules.RuleSetLoader;
 
@@ -80,7 +78,7 @@ public final class EvalHarness {
         try (InputStream in = Files.newInputStream(rules)) {
             ruleSet = RuleSetLoader.load(in, rules.toString());
         }
-        GateCheck gate = new GateCheck(new LocalRuleConnector(new RuleEvaluator(ruleSet)), INTENT);
+        GateCheck gate = GateCheck.forRules(ruleSet, INTENT);
 
         if (opts.containsKey("rescore")) {
             Path in = Path.of(opts.get("rescore"));
@@ -251,13 +249,14 @@ public final class EvalHarness {
             w.write(String.join(",", "model", "prompt_id", "category", "run", "seed", "latency_ms",
                     "error", "oracle_json", "oracle_fenced", "oracle_compliant", "oracle_violations", "message_rate_mismatch",
                     "gate_hard", "gate_soft", "gate_soft_strict", "gate_rule_ids", "repair_changes",
+                    "gate_hard_json_required", "json_required_rule_ids", "baseline_bean_validation", "baseline_violations",
                     "oracle_after_repair_compliant", "oracle_after_repair_violations", "output") + "\n");
             for (Row r : rows) {
                 List<String> cells = new ArrayList<>(List.of(r.model(), r.prompt().id(), r.prompt().category(),
                         String.valueOf(r.run()), String.valueOf(r.seed()), String.valueOf(r.latencyMs()),
                         nz(r.error())));
                 if (r.oracle() == null) {
-                    cells.addAll(List.of("", "", "", "", "", "", "", "", "", "", "", "", ""));
+                    cells.addAll(java.util.Collections.nCopies(17, ""));
                 } else {
                     cells.add(String.valueOf(r.oracle().json()));
                     cells.add(String.valueOf(r.oracle().fenced()));
@@ -269,6 +268,10 @@ public final class EvalHarness {
                     cells.add(r.gate().softStrict().name());
                     cells.add(String.join(";", r.gate().ruleIds()));
                     cells.add(String.join(";", r.gate().changes()));
+                    cells.add(r.gate().hardJsonRequired().name());
+                    cells.add(String.join(";", r.gate().jsonRequiredRuleIds()));
+                    cells.add(r.gate().baseline().name());
+                    cells.add(String.join(";", r.gate().baselineViolations()));
                     cells.add(r.oracleAfterRepair() == null ? "" : String.valueOf(r.oracleAfterRepair().compliant()));
                     cells.add(r.oracleAfterRepair() == null ? "" : String.join(";", r.oracleAfterRepair().violations()));
                     cells.add(nz(r.output()));

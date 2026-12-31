@@ -19,6 +19,12 @@ All notable changes to this project are documented here. The format follows
   to the caller that the reference check rejects). The fixture study reports stale repairs.
 - The harness stops after the first 5 calls fail, instead of trying every call when Ollama is
   not running.
+- `inputFormat: json` in a rule file: a JSON object is required (rule ID `json-required`) and
+  there is no text-pattern fallback for fields missing from the JSON. The default, `any`, keeps
+  the previous behaviour.
+- Evaluation harness: every answer is also checked by the same rules with `inputFormat: json`
+  and by a Bean Validation baseline (the lending policy as Jakarta Bean Validation annotations on
+  a DTO), and the summary compares them with the gate, with Wilson 95% intervals.
 
 ## [1.7.0] - 2026-12-21
 

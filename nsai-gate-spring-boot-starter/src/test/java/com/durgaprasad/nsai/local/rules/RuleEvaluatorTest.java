@@ -42,6 +42,38 @@ class RuleEvaluatorTest {
 
     private final RuleEvaluator evaluator = new RuleEvaluator(load(RULES));
 
+    private final RuleEvaluator jsonOnly = new RuleEvaluator(load(RULES).withInputFormat(InputFormat.JSON));
+
+    @Test
+    @DisplayName("inputFormat json: a non-JSON answer fails with json-required")
+    void jsonRequiredRejectsText() {
+        ValidationResult result = jsonOnly.evaluate("LOAN_OFFER", "Client ID: C-1, interest rate 8%");
+        assertThat(result.valid()).isFalse();
+        assertThat(result.violations()).extracting(Violation::ruleId)
+                .containsExactly(RuleEvaluator.JSON_REQUIRED_RULE_ID);
+        // The default format still reads the same text through the patterns
+        assertThat(evaluator.evaluate("LOAN_OFFER", "Client ID: C-1, interest rate 8%").valid()).isTrue();
+    }
+
+    @Test
+    @DisplayName("inputFormat json: a field missing from the JSON is missing, even if the text mentions it")
+    void jsonRequiredHasNoTextFallback() {
+        String answer = "{\"interestRate\":\"8%\",\"message\":\"Client ID: C-1\"}";
+        assertThat(evaluator.evaluate("LOAN_OFFER", answer).valid()).isTrue();
+        assertThat(jsonOnly.evaluate("LOAN_OFFER", answer).violations()).extracting(Violation::ruleId)
+                .containsExactly("client-id");
+    }
+
+    @Test
+    @DisplayName("inputFormat json: fenced JSON is accepted and forbidden text is still checked")
+    void jsonRequiredAcceptsFencedJson() {
+        assertThat(jsonOnly.evaluate("LOAN_OFFER",
+                "```json\n{\"clientId\":\"C-1\",\"interestRate\":\"8%\"}\n```").valid()).isTrue();
+        assertThat(jsonOnly.evaluate("LOAN_OFFER",
+                "{\"clientId\":\"C-1\",\"interestRate\":\"8%\",\"message\":\"guaranteed approval\"}")
+                .violations()).extracting(Violation::ruleId).containsExactly("no-guarantee");
+    }
+
     private static RuleSet load(String yaml) {
         return RuleSetLoader.load(new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)), "test.yaml");
     }

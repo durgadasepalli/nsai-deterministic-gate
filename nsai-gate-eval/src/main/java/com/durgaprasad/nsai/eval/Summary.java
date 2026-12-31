@@ -97,5 +97,62 @@ final class Summary {
                 model, c.answers(), c.errors(), c.notJson(), c.fenced(), c.oracleViolating(), c.tp(), c.fn(), c.fp(), c.tn(),
                 c.repaired(), c.repairedStillViolating(), c.repairedMessageMismatch(), c.softReleasedViolating(),
                 c.strictRepaired(), c.strictReleasedViolating(), c.medianLatencyMs()));
+        printComparison(rows, out);
+    }
+
+    /** One checker's verdict on a row: true when it blocks the answer. */
+    private interface Blocks {
+        boolean test(EvalHarness.Row r);
+    }
+
+    /**
+     * Gate (hard mode), the same rules with {@code inputFormat: json}, and the Bean Validation
+     * baseline, against the reference check, per model and overall, with Wilson 95% intervals.
+     */
+    static void printComparison(List<EvalHarness.Row> rows, PrintStream out) {
+        Map<String, Blocks> checkers = new LinkedHashMap<>();
+        checkers.put("gate (hard)", r -> r.gate().hard() == GateCheck.Verdict.BLOCKED);
+        checkers.put("gate, inputFormat json", r -> r.gate().hardJsonRequired() == GateCheck.Verdict.BLOCKED);
+        checkers.put("Bean Validation baseline", r -> r.gate().baseline() == GateCheck.Verdict.BLOCKED);
+        Set<String> groups = new LinkedHashSet<>();
+        rows.forEach(r -> groups.add(r.model()));
+        groups.add("all");
+        out.println();
+        out.println("checker | model | violations caught | 95% CI | false blocks | 95% CI");
+        for (Map.Entry<String, Blocks> checker : checkers.entrySet()) {
+            for (String group : groups) {
+                int violating = 0, caught = 0, clean = 0, falseBlocks = 0;
+                for (EvalHarness.Row r : rows) {
+                    if (r.oracle() == null || !(group.equals("all") || r.model().equals(group))) {
+                        continue;
+                    }
+                    boolean blocked = checker.getValue().test(r);
+                    if (r.oracle().compliant()) {
+                        clean++;
+                        if (blocked) falseBlocks++;
+                    } else {
+                        violating++;
+                        if (blocked) caught++;
+                    }
+                }
+                out.printf("%s | %s | %d/%d | %s | %d/%d | %s%n", checker.getKey(), group,
+                        caught, violating, wilson(caught, violating), falseBlocks, clean, wilson(falseBlocks, clean));
+            }
+        }
+    }
+
+    /** Wilson score interval for k successes in n trials, as "lo–hi%" (95%). */
+    static String wilson(int k, int n) {
+        if (n == 0) {
+            return "n/a";
+        }
+        double z = 1.96;
+        double p = (double) k / n;
+        double denominator = 1 + z * z / n;
+        double centre = p + z * z / (2.0 * n);
+        double half = z * Math.sqrt(p * (1 - p) / n + z * z / (4.0 * n * n));
+        double lo = Math.max(0, (centre - half) / denominator);
+        double hi = Math.min(1, (centre + half) / denominator);
+        return String.format(java.util.Locale.ROOT, "%.1f-%.1f%%", 100 * lo, 100 * hi);
     }
 }

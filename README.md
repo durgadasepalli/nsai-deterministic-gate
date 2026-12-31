@@ -185,6 +185,7 @@ In the demo, rules live in [`nsai-gate-demo/src/main/resources/nsai-rules.yaml`]
 
 ```yaml
 unknownIntent: deny          # intents with no rules are rejected
+inputFormat: any             # any (default): JSON fields, or text patterns; json: a JSON object is required
 
 intents:
   LOAN_OFFER:
@@ -213,6 +214,8 @@ intents:
 | `forbidden` | Regex that must not match anywhere in the answer |
 | `message` | Text shown when the rule fails |
 | `repair` | `clamp` lets `SOFT_REPAIR` move an out-of-range number to the nearest bound; default `none` |
+
+With `inputFormat: json` at the top of the file, an answer that is not a JSON object fails with the rule ID `json-required`, and a field missing from the JSON counts as missing: the text `pattern` is not used as a fallback. Markdown code fences and text around the object are tolerated. Use it when your prompt asks for structured output, so malformed answers are rejected instead of being read through the patterns.
 
 ## Rules in Neo4j (graph mode)
 The same rules can live in a Neo4j graph instead of the YAML file. The graph adds inheritance: an intent picks up the rules of the intents it `INHERITS` from, so a shared policy is changed in one place.

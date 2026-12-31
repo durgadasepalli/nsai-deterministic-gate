@@ -18,8 +18,12 @@ import java.util.regex.Matcher;
  * Field values are read from JSON when the proposal is (or contains) a JSON object,
  * otherwise from free text using each rule's {@code pattern}. Every occurrence is
  * checked, so a proposal cannot hide a violating value behind a compliant one.
+ * With {@link InputFormat#JSON} a JSON object is required and there is no text fallback.
  */
 public final class RuleEvaluator {
+
+    /** Rule ID reported when a rule set requires JSON and the proposal is not a JSON object. */
+    public static final String JSON_REQUIRED_RULE_ID = "json-required";
 
     private final RuleSet ruleSet;
     private final ObjectMapper mapper;
@@ -47,6 +51,10 @@ public final class RuleEvaluator {
         }
         String text = proposal == null ? "" : proposal;
         JsonNode json = parseJsonObject(text);
+        if (json == null && ruleSet.inputFormat() == InputFormat.JSON) {
+            return ValidationResult.fail(JSON_REQUIRED_RULE_ID,
+                    "proposal is not a JSON object; this rule set requires structured output");
+        }
 
         List<Violation> violations = new ArrayList<>();
         for (Rule rule : intentRules.get().rules()) {
@@ -111,7 +119,7 @@ public final class RuleEvaluator {
                 return values;
             }
         }
-        if (rule.pattern() != null) {
+        if (rule.pattern() != null && ruleSet.inputFormat() != InputFormat.JSON) {
             Matcher matcher = rule.pattern().matcher(text);
             while (matcher.find()) {
                 String value = matcher.groupCount() >= 1 ? matcher.group(1) : matcher.group();
