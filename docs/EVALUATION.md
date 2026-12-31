@@ -72,6 +72,13 @@ example when the rate field was clamped to 18% but the message still quotes 25%.
 also scores strict soft mode (`gate_soft_strict`), which rejects such repairs, and reports both
 modes end to end: answers returned to the caller that the reference check rejects.
 
+For comparison, every answer is also checked by the same rules with `inputFormat: json` (a JSON
+object is required, no text fallback) and by a baseline that expresses the lending policy as
+Jakarta Bean Validation annotations on a DTO (`BeanValidationBaseline`): the answer is mapped
+onto the DTO after removing a Markdown fence, and anything that cannot be mapped is rejected. The
+summary ends with a table of violations caught and false blocks for each checker, with Wilson
+95% intervals.
+
 To score saved answers again (for example with new rules or with strict repair) without calling
 a model:
 

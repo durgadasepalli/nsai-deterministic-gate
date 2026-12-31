@@ -21,6 +21,7 @@ import java.util.regex.PatternSyntaxException;
  *
  * <pre>
  * unknownIntent: deny            # deny (default) or allow
+ * inputFormat: any               # any (default): JSON or text patterns; json: a JSON object is required
  * intents:
  *   LOAN_OFFER:
  *     description: Consumer loan offers
@@ -42,7 +43,7 @@ public final class RuleSetLoader {
     private static final Set<String> RULE_KEYS =
             Set.of("id", "field", "pattern", "required", "min", "max", "allowed", "forbidden", "message", "repair");
     private static final Set<String> INTENT_KEYS = Set.of("description", "rules");
-    private static final Set<String> ROOT_KEYS = Set.of("unknownIntent", "intents");
+    private static final Set<String> ROOT_KEYS = Set.of("unknownIntent", "inputFormat", "intents");
 
     private RuleSetLoader() {
     }
@@ -61,6 +62,7 @@ public final class RuleSetLoader {
         checkKeys(rootMap, ROOT_KEYS, sourceName);
 
         UnknownIntentPolicy policy = parsePolicy(rootMap.get("unknownIntent"), sourceName);
+        InputFormat format = parseFormat(rootMap.get("inputFormat"), sourceName);
 
         Object intentsNode = rootMap.get("intents");
         if (intentsNode == null) {
@@ -71,7 +73,18 @@ public final class RuleSetLoader {
             String intent = entry.getKey();
             intents.put(intent, parseIntent(intent, entry.getValue(), sourceName + ".intents." + intent));
         }
-        return new RuleSet(intents, policy);
+        return new RuleSet(intents, policy, format);
+    }
+
+    private static InputFormat parseFormat(Object value, String where) {
+        if (value == null) {
+            return InputFormat.ANY;
+        }
+        try {
+            return InputFormat.valueOf(value.toString().trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new RuleDefinitionException(where + ": inputFormat must be 'any' or 'json', got '" + value + "'");
+        }
     }
 
     /**

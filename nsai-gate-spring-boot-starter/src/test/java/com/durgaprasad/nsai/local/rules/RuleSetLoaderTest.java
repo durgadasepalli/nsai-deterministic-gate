@@ -50,6 +50,17 @@ class RuleSetLoaderTest {
     }
 
     @Test
+    void inputFormatDefaultsToAnyAndAcceptsJson() {
+        assertThat(load("intents:\n  A:\n    rules:\n      - id: r\n        forbidden: x\n").inputFormat())
+                .isEqualTo(InputFormat.ANY);
+        assertThat(load("inputFormat: json\nintents:\n  A:\n    rules:\n      - id: r\n        forbidden: x\n")
+                .inputFormat()).isEqualTo(InputFormat.JSON);
+        assertThatThrownBy(() -> load("inputFormat: xml\nintents:\n  A:\n    rules:\n      - id: r\n        forbidden: x\n"))
+                .isInstanceOf(RuleDefinitionException.class)
+                .hasMessageContaining("inputFormat");
+    }
+
+    @Test
     void unknownIntentPolicyDefaultsToDeny() {
         RuleSet ruleSet = load("""
                 intents:
