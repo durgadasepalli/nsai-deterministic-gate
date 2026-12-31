@@ -1,6 +1,7 @@
 package com.durgaprasad.nsai.gate;
 
 import com.durgaprasad.nsai.core.RepairChange;
+import com.durgaprasad.nsai.core.RepairConsistency;
 import com.durgaprasad.nsai.core.RepairResult;
 import com.durgaprasad.nsai.core.SymbolicConnector;
 import com.durgaprasad.nsai.core.ValidationResult;
@@ -11,6 +12,7 @@ import com.durgaprasad.nsai.gate.exception.ComplianceViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +27,8 @@ import java.util.stream.Collectors;
  * Given model output for an intent, it returns the output unchanged when every rule passes, returns
  * a deterministically repaired copy in {@code SOFT_REPAIR} mode when the rule source can repair it
  * and the repair passes every rule, and otherwise throws {@link ComplianceViolationException}.
+ * With strict repair (the default, {@code nsai.gateway.enforcement.strict-repair}), a repair is also
+ * rejected when the original value still appears elsewhere in the answer, for example in a message.
  * An unknown rule source fails with {@link IllegalStateException}: a misconfiguration never
  * switches the gate off. Every decision is written as one audit log line.
  */
@@ -33,6 +37,9 @@ public final class GateEnforcer {
     // Same logger name as before 1.7.0, so existing log filters and alerts on the audit lines keep working.
     private static final Logger log =
             LoggerFactory.getLogger("com.durgaprasad.nsai.gate.aspect.DeterministicGateAspect");
+
+    /** Rule ID reported when strict repair rejects a repair that left the original value in the answer. */
+    public static final String STALE_REPAIR_RULE_ID = "repair-consistency";
 
     private final List<SymbolicConnector> connectors;
     private final EnforcementConfig enforcementConfig;
@@ -96,9 +103,24 @@ public final class GateEnforcer {
                 String changes = repair.get().changes().stream()
                         .map(RepairChange::toString)
                         .collect(Collectors.joining("; "));
-                log.info("[NSAI-Gate] intent={} source={} verdict=REPAIRED mode=SOFT_REPAIR changes=[{}]",
-                        intent, source, changes);
-                return repair.get().repairedProposal();
+                List<String> stale = enforcementConfig.isStrictRepair()
+                        ? RepairConsistency.staleValues(repair.get().repairedProposal(), repair.get().changes())
+                        : List.of();
+                if (stale.isEmpty()) {
+                    log.info("[NSAI-Gate] intent={} source={} verdict=REPAIRED mode=SOFT_REPAIR changes=[{}]",
+                            intent, source, changes);
+                    return repair.get().repairedProposal();
+                }
+                // Strict repair: the repaired answer would contradict itself, so reject it.
+                String staleText = String.join("; ", stale);
+                log.info("[NSAI-Gate] intent={} source={} verdict=BLOCKED mode=SOFT_REPAIR reason=stale-repair"
+                        + " violations=[{}] stale=[{}]", intent, source, reasons, staleText);
+                List<Violation> violations = new ArrayList<>(result.violations());
+                violations.add(new Violation(STALE_REPAIR_RULE_ID, staleText));
+                throw new ComplianceViolationException(
+                        "Neural payload violated deterministic constraints for intent " + intent
+                                + " and could not be repaired consistently [" + reasons + "; " + staleText + "]",
+                        intent, violations);
             }
         }
 

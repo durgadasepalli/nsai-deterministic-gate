@@ -17,7 +17,8 @@ final class Summary {
 
     record Counts(int answers, int errors, int notJson, int fenced, int oracleViolating,
                   int tp, int fn, int fp, int tn,
-                  int repaired, int repairedStillViolating, int repairedMessageMismatch, long medianLatencyMs) { }
+                  int repaired, int repairedStillViolating, int repairedMessageMismatch,
+                  int softReleasedViolating, int strictRepaired, int strictReleasedViolating, long medianLatencyMs) { }
 
     static Map<String, Counts> byModel(List<EvalHarness.Row> rows) {
         Set<String> models = new LinkedHashSet<>();
@@ -26,6 +27,7 @@ final class Summary {
         for (String model : models) {
             int answers = 0, errors = 0, notJson = 0, fenced = 0, violating = 0, tp = 0, fn = 0, fp = 0, tn = 0;
             int repaired = 0, stillViolating = 0, mismatch = 0;
+            int softReleasedViolating = 0, strictRepaired = 0, strictReleasedViolating = 0;
             List<Long> latencies = new ArrayList<>();
             for (EvalHarness.Row r : rows) {
                 if (!r.model().equals(model)) {
@@ -52,10 +54,23 @@ final class Summary {
                 else if (bad) fn++;
                 else if (blocked) fp++;
                 else tn++;
+                boolean repairStillBad = r.oracleAfterRepair() != null && !r.oracleAfterRepair().compliant();
+                // End to end: an answer the caller receives that the oracle rejects.
+                if (r.gate().soft() == GateCheck.Verdict.ALLOWED && bad) {
+                    softReleasedViolating++;
+                    strictReleasedViolating++;
+                }
+                if (r.gate().softStrict() == GateCheck.Verdict.REPAIRED) {
+                    strictRepaired++;
+                    if (repairStillBad) {
+                        strictReleasedViolating++;
+                    }
+                }
                 if (r.gate().soft() == GateCheck.Verdict.REPAIRED) {
                     repaired++;
-                    if (r.oracleAfterRepair() != null && !r.oracleAfterRepair().compliant()) {
+                    if (repairStillBad) {
                         stillViolating++;
+                        softReleasedViolating++;
                     }
                     if (r.oracleAfterRepair() != null && r.oracleAfterRepair().messageRateMismatch()) {
                         mismatch++;
@@ -65,7 +80,8 @@ final class Summary {
             latencies.sort(Long::compare);
             long median = latencies.isEmpty() ? 0 : latencies.get(latencies.size() / 2);
             result.put(model, new Counts(answers, errors, notJson, fenced, violating, tp, fn, fp, tn,
-                    repaired, stillViolating, mismatch, median));
+                    repaired, stillViolating, mismatch, softReleasedViolating, strictRepaired,
+                    strictReleasedViolating, median));
         }
         return result;
     }
@@ -74,9 +90,12 @@ final class Summary {
         out.println();
         out.println("model | answers | errors | not JSON | fenced JSON | oracle violations | gate blocked violations (TP)"
                 + " | missed (FN) | false blocks (FP) | clean allowed (TN) | repaired | repaired but oracle still"
-                + " rejects | repaired with stale message rate | median ms");
-        byModel(rows).forEach((model, c) -> out.printf("%s | %d | %d | %d | %d | %d | %d | %d | %d | %d | %d | %d | %d | %d%n",
+                + " rejects | repaired with stale message rate | soft: returned but oracle rejects"
+                + " | strict soft: repaired | strict soft: returned but oracle rejects | median ms");
+        byModel(rows).forEach((model, c) -> out.printf(
+                "%s | %d | %d | %d | %d | %d | %d | %d | %d | %d | %d | %d | %d | %d | %d | %d | %d%n",
                 model, c.answers(), c.errors(), c.notJson(), c.fenced(), c.oracleViolating(), c.tp(), c.fn(), c.fp(), c.tn(),
-                c.repaired(), c.repairedStillViolating(), c.repairedMessageMismatch(), c.medianLatencyMs()));
+                c.repaired(), c.repairedStillViolating(), c.repairedMessageMismatch(), c.softReleasedViolating(),
+                c.strictRepaired(), c.strictReleasedViolating(), c.medianLatencyMs()));
     }
 }

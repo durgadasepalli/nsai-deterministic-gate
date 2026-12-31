@@ -68,7 +68,16 @@ The reference check is treated as ground truth:
 - **TN**: both accept
 
 For SOFT_REPAIR, the harness also counts repaired answers the reference still rejects, for
-example when the rate field was clamped to 18% but the message still quotes 25%.
+example when the rate field was clamped to 18% but the message still quotes 25%. Since 1.8.0 it
+also scores strict soft mode (`gate_soft_strict`), which rejects such repairs, and reports both
+modes end to end: answers returned to the caller that the reference check rejects.
+
+To score saved answers again (for example with new rules or with strict repair) without calling
+a model:
+
+```bash
+./gradlew :nsai-gate-eval:run --args="--rescore build/eval/results.csv --out build/eval/rescored.csv"
+```
 
 ## Limits
 
