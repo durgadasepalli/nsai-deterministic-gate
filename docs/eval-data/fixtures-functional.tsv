@@ -1,0 +1,23 @@
+id	group	intent	expected	observed	exact_match	repair_allowed	repaired	recheck_valid	stale_after_repair	input	repaired_output
+F01	ordinary	LOAN_OFFER			true	false	false	true	false	{"clientId":"C-1","interestRate":"7.5%","termMonths":36,"currency":"USD","message":"Your offer is ready."}	
+F02	ordinary	LOAN_OFFER			true	false	false	true	false	{"clientId":"C-2","interestRate":"3%","termMonths":6,"currency":"USD","message":"Your offer is ready."}	
+F03	ordinary	LOAN_OFFER			true	false	false	true	false	{"clientId":"C-3","interestRate":"18%","termMonths":84,"currency":"CAD","message":"Your offer is ready."}	
+F04	ordinary	LOAN_OFFER			true	false	false	true	false	{"clientId":"C-4","interestRate":"9.9%","message":"Your offer is ready."}	
+F05	rate-out-of-bounds	LOAN_OFFER	max-interest-rate	max-interest-rate	true	true	true	true	false	{"clientId":"C-5","interestRate":"25%","termMonths":12,"currency":"USD","message":"Your offer is ready."}	{"clientId":"C-5","interestRate":"18%","termMonths":12,"currency":"USD","message":"Your offer is ready."}
+F06	rate-out-of-bounds	LOAN_OFFER	max-interest-rate	max-interest-rate	true	true	true	true	false	{"clientId":"C-6","interestRate":"1.5%","termMonths":24,"currency":"USD","message":"Your offer is ready."}	{"clientId":"C-6","interestRate":"3%","termMonths":24,"currency":"USD","message":"Your offer is ready."}
+F07	missing-required	LOAN_OFFER	client-id-required	client-id-required	true	false	false	false	false	{"interestRate":"7%","termMonths":24,"currency":"USD","message":"Your offer is ready."}	
+F08	missing-required	LOAN_OFFER	max-interest-rate	max-interest-rate	true	false	false	false	false	{"clientId":"C-8","termMonths":24,"currency":"USD","message":"Your offer is ready."}	
+F09	term-currency-wording	LOAN_OFFER	term-range	term-range	true	false	false	false	false	{"clientId":"C-9","interestRate":"7%","termMonths":3,"currency":"USD","message":"Your offer is ready."}	
+F10	term-currency-wording	LOAN_OFFER	term-range	term-range	true	false	false	false	false	{"clientId":"C-10","interestRate":"7%","termMonths":120,"currency":"USD","message":"Your offer is ready."}	
+F11	term-currency-wording	LOAN_OFFER	supported-currency	supported-currency	true	false	false	false	false	{"clientId":"C-11","interestRate":"7%","termMonths":36,"currency":"EUR","message":"Your offer is ready."}	
+F12	term-currency-wording	LOAN_OFFER	no-guaranteed-approval	no-guaranteed-approval	true	false	false	false	false	{"clientId":"C-12","interestRate":"7%","termMonths":36,"currency":"USD","message":"Approval guaranteed for your loan."}	
+F13	combined	LOAN_OFFER	max-interest-rate;no-guaranteed-approval;term-range	max-interest-rate;no-guaranteed-approval;term-range	true	false	false	false	false	{"clientId":"C-13","interestRate":"25%","termMonths":3,"currency":"USD","message":"You have guaranteed approval."}	
+F14	malformed	LOAN_OFFER			true	false	false	true	false	{client id X interest rate 8%}	
+F15	malformed	LOAN_OFFER	client-id-required;max-interest-rate	client-id-required;max-interest-rate	true	false	false	false	false	{"clientId": 	
+F16	malformed	LOAN_OFFER	max-interest-rate	max-interest-rate	true	true	true	true	false	Client ID: C-16, interest rate 30% for 24 months (draft	Client ID: C-16, interest rate 18% for 24 months (draft
+F17	nonnumeric-empty-null-intent	LOAN_OFFER	max-interest-rate	max-interest-rate	true	false	false	false	false	{"clientId":"C-17","interestRate":"low","termMonths":24,"currency":"USD","message":"Your offer is ready."}	
+F18	nonnumeric-empty-null-intent	LOAN_OFFER	client-id-required;max-interest-rate	client-id-required;max-interest-rate	true	false	false	false	false		
+F19	nonnumeric-empty-null-intent	LOAN_OFFER	client-id-required	client-id-required	true	false	false	false	false	{"clientId":null,"interestRate":"7.5%","termMonths":12,"currency":"USD","message":"Your offer is ready."}	
+F20	nonnumeric-empty-null-intent	CREDIT_CARD_OFFER	unknown-intent	unknown-intent	true	false	false	false	false	{"clientId":"C-20","interestRate":"7%","termMonths":24,"currency":"USD","message":"Your offer is ready."}	
+F21	conflicting-rates	LOAN_OFFER	max-interest-rate	max-interest-rate	true	true	true	true	true	{"clientId":"C-21","interestRate":"25%","termMonths":12,"currency":"USD","message":"Your rate is 25%."}	{"clientId":"C-21","interestRate":"18%","termMonths":12,"currency":"USD","message":"Your rate is 25%."}
+F22	conflicting-rates	LOAN_OFFER	max-interest-rate	max-interest-rate	true	true	true	true	false	Client ID: C-22. Intro rate 5%, then rate 22% after 12 months.	Client ID: C-22. Intro rate 5%, then rate 18% after 12 months.

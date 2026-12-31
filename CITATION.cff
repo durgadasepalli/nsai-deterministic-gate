@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "nsai-deterministic-gate: deterministic guardrails for LLM output in Spring Boot"
+type: software
+authors:
+  - family-names: Dasepalli
+    given-names: Durga Prasad
+    affiliation: Independent Researcher, Melissa, TX, USA
+    orcid: "https://orcid.org/0009-0008-7681-3258"
+version: 1.8.0
+date-released: 2026-12-31
+license: Apache-2.0
+repository-code: "https://github.com/durgadasepalli/nsai-deterministic-gate"
+keywords:
+  - large language models
+  - guardrails
+  - deterministic validation
+  - Spring Boot
+  - Spring AI
