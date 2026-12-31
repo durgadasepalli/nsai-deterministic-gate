@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.8.0] - 2026-12-31
 
 ### Added
 - Strict repair, on by default (`nsai.gateway.enforcement.strict-repair=true`). In SOFT_REPAIR
@@ -25,6 +25,10 @@ All notable changes to this project are documented here. The format follows
 - Evaluation harness: every answer is also checked by the same rules with `inputFormat: json`
   and by a Bean Validation baseline (the lending policy as Jakarta Bean Validation annotations on
   a DTO), and the summary compares them with the gate, with Wilson 95% intervals.
+- Evaluation data in `docs/eval-data/`: the 1,200 live answers (the 600 from November and a
+  held-out sample of 600 with new seeds, collected after the rules were frozen), each scored by
+  the gate, its variants, the baseline and the reference check, plus the fixture-study results.
+- `CITATION.cff` and Zenodo metadata, so each release can be cited with a DOI.
 
 ## [1.7.0] - 2026-12-21
 
@@ -147,6 +151,7 @@ YAML or Neo4j.
 - The cache test measured a Mockito stub instead of the cache; it now checks Caffeine's
   hit/miss counters on the real Spring proxy. (#6)
 
+[1.8.0]: https://github.com/durgadasepalli/nsai-deterministic-gate/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/durgadasepalli/nsai-deterministic-gate/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/durgadasepalli/nsai-deterministic-gate/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/durgadasepalli/nsai-deterministic-gate/compare/v1.4.0...v1.5.0

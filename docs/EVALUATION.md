@@ -164,3 +164,46 @@ below comes from the rules, not from the models.
   hand-labelled one). Neither check flags this, because the policy only forbids
   promising *guaranteed* approval. Deciding whether drafts may claim approval at all is a
   policy question, not a code fix.
+
+## Results (2026-12-31): held-out sample, strict repair and a baseline
+
+The rule fixes above were made after looking at the November answers, so the November figures
+are a development result. To test the frozen rules independently, a second sample of 600
+answers was collected with new seeds (101–110), the same models (same digests), requests,
+prompt and settings. None of the 600 is identical to a November answer. All 1,200 answers were
+then scored with release 1.8.0 (`--rescore`); the data is in [`docs/eval-data/`](eval-data/).
+
+### Violations caught in hard mode, with Wilson 95% intervals
+
+| Sample | Caught | False blocks |
+|---|---|---|
+| November, seeds 43–52 (development) | 247 / 251 (96.0–99.4%) | 0 / 349 (0–1.1%) |
+| Held-out, seeds 101–110 | 255 / 255 (98.5–100%) | 0 / 345 (0–1.1%) |
+| Held-out, llama3.2 | 146 / 146 (97.4–100%) | 0 |
+| Held-out, qwen2.5:1.5b | 109 / 109 (96.6–100%) | 0 |
+
+### Soft mode end to end: answers returned to the caller that the reference check rejects
+
+| Sample | Hard mode | Soft mode, 1.7 (lenient repair) | Soft mode, 1.8 (strict repair) |
+|---|---|---|---|
+| November | 4 of 353 returned | 23 of 428 | 4 of 409 |
+| Held-out | 0 of 345 | 21 of 418 | 0 of 397 |
+
+Strict repair rejects a repair when the original value is still in the answer. On all 148
+repairs it rejected exactly the 40 the reference check rejects and none of the 108 it accepts.
+
+### Comparison with the same rules requiring JSON, and with a Bean Validation baseline
+
+| Sample | Gate (hard) | Gate, `inputFormat: json` | Bean Validation baseline |
+|---|---|---|---|
+| November | 247 / 251, 0 false blocks | 250 / 251, 0 | 250 / 251, 0 |
+| Held-out | 255 / 255, 0 | 255 / 255, 0 | 255 / 255, 0 |
+
+The baseline writes the same five rules as Jakarta Bean Validation annotations on a DTO. For a
+policy this small it detects as well as the gate once JSON is required: the three November
+misses that only the gate has are plain-text answers with in-policy values, which the reference
+check rejects for not being JSON. `inputFormat: json` closes that gap. All three checkers miss
+the one answer whose out-of-range rate appears only in the message. What the gate adds is not
+better detection of these rules but rules kept outside the code (YAML or Neo4j), deterministic
+repair with revalidation (108 repaired answers that a reject-only check would have blocked),
+stable rule IDs in audit logs, and fail-closed handling of unknown intents and rule sources.

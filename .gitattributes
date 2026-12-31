@@ -4,4 +4,6 @@ gradlew text eol=lf
 *.bat text eol=crlf
 *.jar binary
 *.png binary
+# Evaluation data is kept byte for byte (no line-ending conversion)
+docs/eval-data/** -text
 Dockerfile text eol=lf
