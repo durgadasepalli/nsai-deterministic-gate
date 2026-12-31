@@ -63,6 +63,13 @@ class NsaiGateAutoConfigurationTest {
     }
 
     @Test
+    void strictRepairIsOnByDefaultAndCanBeTurnedOff() {
+        runner.run(ctx -> assertThat(ctx.getBean(EnforcementConfig.class).isStrictRepair()).isTrue());
+        runner.withPropertyValues("nsai.gateway.enforcement.strict-repair=false")
+                .run(ctx -> assertThat(ctx.getBean(EnforcementConfig.class).isStrictRepair()).isFalse());
+    }
+
+    @Test
     @DisplayName("Annotated methods in application beans are gated, with no component scanning of the library")
     void gatesApplicationBeans() {
         runner.withPropertyValues(

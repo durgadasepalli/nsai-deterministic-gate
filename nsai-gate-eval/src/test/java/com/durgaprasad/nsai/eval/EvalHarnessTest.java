@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class EvalHarnessTest {
 
@@ -73,6 +74,47 @@ class EvalHarnessTest {
         assertThat(c.repaired()).isEqualTo(2);          // 25% clamped to 18%
         assertThat(c.repairedStillViolating()).isEqualTo(2); // message still says 25%
         assertThat(c.repairedMessageMismatch()).isEqualTo(2);
+        // End to end: soft mode returns the 2 stale repairs and the 2 prose answers; strict soft mode
+        // blocks the stale repairs, so only the 2 prose answers reach the caller.
+        assertThat(c.softReleasedViolating()).isEqualTo(4);
+        assertThat(c.strictRepaired()).isZero();
+        assertThat(c.strictReleasedViolating()).isEqualTo(2);
+    }
+
+    @Test
+    void stopsEarlyWhenTheModelServerIsDown() {
+        Sampler down = (model, prompt, seed) -> {
+            throw new IOException("ConnectException");
+        };
+        List<EvalHarness.Prompt> prompts = List.of(new EvalHarness.Prompt("A", "t", "good"));
+        assertThatThrownBy(() -> EvalHarness.run(down, gate(), new PolicyOracle(), List.of("m"), prompts, 10, 42,
+                new PrintStream(new ByteArrayOutputStream())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Ollama");
+    }
+
+    @Test
+    void rescoresSavedAnswersWithoutCallingAModel(@TempDir Path dir) throws Exception {
+        List<EvalHarness.Prompt> prompts = EvalHarness.loadPrompts().subList(0, 2);
+        Sampler sampler = (model, prompt, seed) -> prompt.contains(prompts.get(0).request())
+                ? "{\"clientId\":\"C-2\",\n\"interestRate\":\"25%\",\"termMonths\":12,\"currency\":\"USD\",\"message\":\"Rate: 25%, see \\\"terms\\\".\"}"
+                : "Client ID C-3: interest rate 8% over 24 months.";
+        List<EvalHarness.Row> rows = EvalHarness.run(sampler, gate(), new PolicyOracle(), List.of("m"),
+                prompts, 2, 42, new PrintStream(new ByteArrayOutputStream()));
+        Path csv = dir.resolve("saved.csv");
+        EvalHarness.writeCsv(rows, csv);
+
+        List<EvalHarness.Row> again = EvalHarness.rescore(EvalHarness.readCsv(csv), gate(), new PolicyOracle(),
+                EvalHarness.loadPrompts());
+
+        assertThat(again).hasSize(rows.size());
+        for (int i = 0; i < rows.size(); i++) {
+            assertThat(again.get(i).output()).isEqualTo(rows.get(i).output());
+            assertThat(again.get(i).gate().soft()).isEqualTo(rows.get(i).gate().soft());
+            assertThat(again.get(i).gate().softStrict()).isEqualTo(rows.get(i).gate().softStrict());
+            assertThat(again.get(i).seed()).isEqualTo(rows.get(i).seed());
+        }
+        assertThat(again.get(0).gate().softStrict()).isEqualTo(GateCheck.Verdict.BLOCKED);
     }
 
     @Test

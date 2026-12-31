@@ -129,7 +129,9 @@ The gate checks the **return value** of the annotated method, after the method h
 - **Only calls through the Spring proxy are checked.** A call from another method in the same
   class (self-invocation) bypasses the gate, as with any Spring AOP advice.
 - **Repair changes only the checked field.** If the customer message repeats the original value,
-  it is not rewritten. Build customer-facing text from the validated fields, or use HARD_REJECT.
+  it is not rewritten. Since 1.8.0, strict repair (on by default) rejects such an answer instead
+  of returning a repaired field next to a message that still quotes the old value. Build
+  customer-facing text from the validated fields where you can.
 
 ## Use with Spring AI
 
@@ -236,7 +238,7 @@ While it runs, the Neo4j Browser at http://localhost:7474 shows the policy graph
 Set `nsai.gateway.enforcement.mode` (or `NSAI_MODE` with Docker Compose).
 
 - **`HARD_REJECT`**: any violation throws `ComplianceViolationException` with every failed rule.
-- **`SOFT_REPAIR`**: the gate first tries a deterministic repair. The answer is repaired only if every failed rule has `repair: clamp`. Out-of-range numbers are moved to the nearest bound (25% with `max: 18` becomes 18%), the result is validated again against all rules, and the change is logged as `verdict=REPAIRED`. Anything else is rejected exactly as in `HARD_REJECT`. No model is involved in the repair. Use `@NSDeterministicGate(allowRepair = false)` to turn repair off for one method.
+- **`SOFT_REPAIR`**: the gate first tries a deterministic repair. The answer is repaired only if every failed rule has `repair: clamp`. Out-of-range numbers are moved to the nearest bound (25% with `max: 18` becomes 18%), the result is validated again against all rules, and the change is logged as `verdict=REPAIRED`. With strict repair (`nsai.gateway.enforcement.strict-repair`, default `true`), a repair is also rejected when the original value still appears elsewhere in the answer, for example a message that still says 25%; it is logged as `reason=stale-repair` and reported with the rule ID `repair-consistency`. Anything else is rejected exactly as in `HARD_REJECT`. No model is involved in the repair. Use `@NSDeterministicGate(allowRepair = false)` to turn repair off for one method.
 
 ## Connectors and LLM clients
 | Component | Status |

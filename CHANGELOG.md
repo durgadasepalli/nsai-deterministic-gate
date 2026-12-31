@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Strict repair, on by default (`nsai.gateway.enforcement.strict-repair=true`). In SOFT_REPAIR
+  mode a repaired answer is rejected when the original value still appears elsewhere in it, for
+  example a customer message that still quotes 25% after the rate field was clamped to 18%. The
+  rejection is logged as `reason=stale-repair` and reported with the rule ID `repair-consistency`.
+  The live evaluation found this in 19 of 75 repairs. Set the property to `false` for the 1.7
+  behaviour.
+- `RepairConsistency`, the check behind strict repair, usable by custom connectors.
+- Evaluation harness: `--rescore <csv>` scores saved answers again without calling a model; the
+  CSV and summary now include strict soft-mode results and end-to-end counts (answers returned
+  to the caller that the reference check rejects). The fixture study reports stale repairs.
+- The harness stops after the first 5 calls fail, instead of trying every call when Ollama is
+  not running.
+
 ## [1.7.0] - 2026-12-21
 
 ### Added

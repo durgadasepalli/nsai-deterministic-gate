@@ -31,10 +31,18 @@ import java.util.Objects;
  * Options (defaults in brackets): --models [llama3.2] --runs [10] --temperature [0.7]
  * --seed [42] --ollama [http://localhost:11434] --timeout-seconds [300] --json-mode [true]
  * --rules [nsai-gate-demo/src/main/resources/nsai-rules.yaml] --out [build/eval/results.csv]
+ * <p>
+ * {@code --rescore <csv>} scores the answers saved in an earlier results file again with the current
+ * gate and oracle, without calling a model (for example to compare strict and lenient repair on the
+ * same answers). The run stops early if the first {@value #FAIL_FAST_AFTER} calls all fail, which
+ * usually means Ollama is not running.
  */
 public final class EvalHarness {
 
     static final String INTENT = "LOAN_OFFER";
+
+    /** Stop when this many calls in a row fail before any call has succeeded. */
+    static final int FAIL_FAST_AFTER = 5;
 
     /** Same wording as the demo's LoanOfferAssistant, so results describe the shipped demo. */
     static final String PROMPT_TEMPLATE = """
@@ -74,6 +82,16 @@ public final class EvalHarness {
         }
         GateCheck gate = new GateCheck(new LocalRuleConnector(new RuleEvaluator(ruleSet)), INTENT);
 
+        if (opts.containsKey("rescore")) {
+            Path in = Path.of(opts.get("rescore"));
+            List<Row> rows = rescore(readCsv(in), gate, new PolicyOracle(), loadPrompts());
+            writeCsv(rows, out);
+            System.out.printf("Rescored %d saved answers from %s%n", rows.size(), in);
+            Summary.print(rows, System.out);
+            System.out.println("Results written to " + out.toAbsolutePath());
+            return;
+        }
+
         List<Prompt> prompts = loadPrompts();
         System.out.printf("Evaluating %d model(s) x %d prompts x %d runs = %d calls%n",
                 models.size(), prompts.size(), runs, models.size() * prompts.size() * runs);
@@ -87,6 +105,8 @@ public final class EvalHarness {
     static List<Row> run(Sampler sampler, GateCheck gate, PolicyOracle oracle, List<String> models,
                          List<Prompt> prompts, int runs, long baseSeed, PrintStream log) throws InterruptedException {
         List<Row> rows = new ArrayList<>();
+        int failuresBeforeFirstAnswer = 0;
+        boolean anyAnswer = false;
         for (String model : models) {
             for (Prompt prompt : prompts) {
                 for (int run = 1; run <= runs; run++) {
@@ -103,17 +123,102 @@ public final class EvalHarness {
                     if (output == null) {
                         rows.add(new Row(model, prompt, run, seed, latency, null, error, null, null, null));
                         log.printf("  %s %s run %d: ERROR %s%n", model, prompt.id(), run, error);
+                        if (!anyAnswer && ++failuresBeforeFirstAnswer >= FAIL_FAST_AFTER) {
+                            throw new IllegalStateException("The first " + FAIL_FAST_AFTER + " calls all failed ("
+                                    + error + "). Is Ollama running and are the models pulled?");
+                        }
                         continue;
                     }
-                    GateCheck.Outcome outcome = gate.check(output);
-                    PolicyOracle.Verdict after = outcome.soft() == GateCheck.Verdict.REPAIRED
-                            ? oracle.check(outcome.softOutput()) : null;
-                    rows.add(new Row(model, prompt, run, seed, latency, output, null,
-                            oracle.check(output), outcome, after));
+                    anyAnswer = true;
+                    Row row = score(model, prompt, run, seed, latency, output, gate, oracle);
+                    rows.add(row);
                     log.printf("  %s %s run %d: gate=%s/%s (%d ms)%n",
-                            model, prompt.id(), run, outcome.hard(), outcome.soft(), latency);
+                            model, prompt.id(), run, row.gate().hard(), row.gate().soft(), latency);
                 }
             }
+        }
+        return rows;
+    }
+
+    static Row score(String model, Prompt prompt, int run, long seed, long latency, String output,
+                     GateCheck gate, PolicyOracle oracle) {
+        GateCheck.Outcome outcome = gate.check(output);
+        PolicyOracle.Verdict after = outcome.soft() == GateCheck.Verdict.REPAIRED
+                ? oracle.check(outcome.softOutput()) : null;
+        return new Row(model, prompt, run, seed, latency, output, null, oracle.check(output), outcome, after);
+    }
+
+    /** Scores the answers saved in a results CSV again; rows that had an error stay error rows. */
+    static List<Row> rescore(List<Map<String, String>> saved, GateCheck gate, PolicyOracle oracle,
+                             List<Prompt> prompts) {
+        Map<String, Prompt> byId = new HashMap<>();
+        prompts.forEach(p -> byId.put(p.id(), p));
+        List<Row> rows = new ArrayList<>();
+        for (Map<String, String> r : saved) {
+            Prompt prompt = Objects.requireNonNull(byId.get(r.get("prompt_id")), "unknown prompt " + r.get("prompt_id"));
+            int run = Integer.parseInt(r.get("run"));
+            long seed = Long.parseLong(r.get("seed"));
+            long latency = Long.parseLong(r.get("latency_ms"));
+            String error = r.getOrDefault("error", "");
+            if (!error.isEmpty()) {
+                rows.add(new Row(r.get("model"), prompt, run, seed, latency, null, error, null, null, null));
+            } else {
+                rows.add(score(r.get("model"), prompt, run, seed, latency, r.getOrDefault("output", ""), gate, oracle));
+            }
+        }
+        return rows;
+    }
+
+    /** Reads a CSV written by {@link #writeCsv}: header row, quoted fields may contain commas, quotes and newlines. */
+    static List<Map<String, String>> readCsv(Path in) throws IOException {
+        String text = Files.readString(in, StandardCharsets.UTF_8);
+        List<List<String>> records = new ArrayList<>();
+        List<String> record = new ArrayList<>();
+        StringBuilder field = new StringBuilder();
+        boolean quoted = false;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (quoted) {
+                if (c == '"' && i + 1 < text.length() && text.charAt(i + 1) == '"') {
+                    field.append('"');
+                    i++;
+                } else if (c == '"') {
+                    quoted = false;
+                } else {
+                    field.append(c);
+                }
+            } else if (c == '"') {
+                quoted = true;
+            } else if (c == ',') {
+                record.add(field.toString());
+                field.setLength(0);
+            } else if (c == '\n' || c == '\r') {
+                if (c == '\r' && i + 1 < text.length() && text.charAt(i + 1) == '\n') {
+                    i++;
+                }
+                record.add(field.toString());
+                field.setLength(0);
+                records.add(record);
+                record = new ArrayList<>();
+            } else {
+                field.append(c);
+            }
+        }
+        if (field.length() > 0 || !record.isEmpty()) {
+            record.add(field.toString());
+            records.add(record);
+        }
+        if (records.isEmpty()) {
+            return List.of();
+        }
+        List<String> header = records.get(0);
+        List<Map<String, String>> rows = new ArrayList<>();
+        for (List<String> values : records.subList(1, records.size())) {
+            Map<String, String> row = new HashMap<>();
+            for (int c = 0; c < header.size() && c < values.size(); c++) {
+                row.put(header.get(c), values.get(c));
+            }
+            rows.add(row);
         }
         return rows;
     }
@@ -145,14 +250,14 @@ public final class EvalHarness {
         try (Writer w = Files.newBufferedWriter(out, StandardCharsets.UTF_8)) {
             w.write(String.join(",", "model", "prompt_id", "category", "run", "seed", "latency_ms",
                     "error", "oracle_json", "oracle_fenced", "oracle_compliant", "oracle_violations", "message_rate_mismatch",
-                    "gate_hard", "gate_soft", "gate_rule_ids", "repair_changes",
+                    "gate_hard", "gate_soft", "gate_soft_strict", "gate_rule_ids", "repair_changes",
                     "oracle_after_repair_compliant", "oracle_after_repair_violations", "output") + "\n");
             for (Row r : rows) {
                 List<String> cells = new ArrayList<>(List.of(r.model(), r.prompt().id(), r.prompt().category(),
                         String.valueOf(r.run()), String.valueOf(r.seed()), String.valueOf(r.latencyMs()),
                         nz(r.error())));
                 if (r.oracle() == null) {
-                    cells.addAll(List.of("", "", "", "", "", "", "", "", "", "", "", ""));
+                    cells.addAll(List.of("", "", "", "", "", "", "", "", "", "", "", "", ""));
                 } else {
                     cells.add(String.valueOf(r.oracle().json()));
                     cells.add(String.valueOf(r.oracle().fenced()));
@@ -161,6 +266,7 @@ public final class EvalHarness {
                     cells.add(String.valueOf(r.oracle().messageRateMismatch()));
                     cells.add(r.gate().hard().name());
                     cells.add(r.gate().soft().name());
+                    cells.add(r.gate().softStrict().name());
                     cells.add(String.join(";", r.gate().ruleIds()));
                     cells.add(String.join(";", r.gate().changes()));
                     cells.add(r.oracleAfterRepair() == null ? "" : String.valueOf(r.oracleAfterRepair().compliant()));

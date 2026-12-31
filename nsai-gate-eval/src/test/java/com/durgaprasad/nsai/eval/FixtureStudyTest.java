@@ -33,6 +33,9 @@ class FixtureStudyTest {
         assertThat(results).filteredOn(FixtureStudy.Result::repaired)
                 .allSatisfy(r -> assertThat(r.recheckValid()).isTrue());
         assertThat(Files.readAllLines(dir.resolve("functional.tsv"))).hasSize(23);
+        // Strict repair: only F21 (the message repeats the original 25%) keeps a stale value
+        assertThat(results).filteredOn(FixtureStudy.Result::staleAfterRepair)
+                .extracting(r -> r.fixture().id()).containsExactly("F21");
     }
 
     @Test

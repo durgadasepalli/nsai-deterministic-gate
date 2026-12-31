@@ -36,7 +36,8 @@ public final class FixtureStudy {
     /** One labelled case. {@code expected} is empty for answers that comply with the policy. */
     record Fixture(String id, String group, String intent, String input, Set<String> expected, boolean repairable) { }
 
-    record Result(Fixture fixture, Set<String> observed, boolean repaired, String repairedOutput, boolean recheckValid) {
+    record Result(Fixture fixture, Set<String> observed, boolean repaired, String repairedOutput, boolean recheckValid,
+                  boolean staleAfterRepair) {
         boolean exactMatch() {
             return observed.equals(fixture.expected());
         }
@@ -108,16 +109,19 @@ public final class FixtureStudy {
         Set<String> observed = new TreeSet<>();
         result.violations().stream().map(Violation::ruleId).forEach(observed::add);
         if (result.valid()) {
-            return new Result(fx, observed, false, null, true);
+            return new Result(fx, observed, false, null, true, false);
         }
         Optional<RepairResult> repair = connector.repair(fx.intent(), fx.input(), result, Map.of());
         if (repair.isEmpty()) {
-            return new Result(fx, observed, false, null, false);
+            return new Result(fx, observed, false, null, false, false);
         }
         String repaired = repair.get().repairedProposal();
         // Independent recheck of the returned repair
         boolean recheck = connector.evaluate(fx.intent(), repaired, Map.of()).valid();
-        return new Result(fx, observed, true, repaired, recheck);
+        // Strict repair (default since 1.8.0) also rejects a repair that leaves the original value in the answer
+        boolean stale = !com.durgaprasad.nsai.core.RepairConsistency
+                .staleValues(repaired, repair.get().changes()).isEmpty();
+        return new Result(fx, observed, true, repaired, recheck, stale);
     }
 
     public static void main(String[] args) throws Exception {
@@ -141,13 +145,13 @@ public final class FixtureStudy {
             results.add(check(connector, fx));
         }
         try (Writer w = Files.newBufferedWriter(out, StandardCharsets.UTF_8)) {
-            w.write("id\tgroup\tintent\texpected\tobserved\texact_match\trepair_allowed\trepaired\trecheck_valid\tinput\trepaired_output\n");
+            w.write("id\tgroup\tintent\texpected\tobserved\texact_match\trepair_allowed\trepaired\trecheck_valid\tstale_after_repair\tinput\trepaired_output\n");
             for (Result r : results) {
                 w.write(String.join("\t", r.fixture().id(), r.fixture().group(), r.fixture().intent(),
                         String.join(";", r.fixture().expected()), String.join(";", r.observed()),
                         String.valueOf(r.exactMatch()), String.valueOf(r.fixture().repairable()),
                         String.valueOf(r.repaired()), String.valueOf(r.recheckValid()),
-                        r.fixture().input(), r.repairedOutput() == null ? "" : r.repairedOutput()) + "\n");
+                        String.valueOf(r.staleAfterRepair()), r.fixture().input(), r.repairedOutput() == null ? "" : r.repairedOutput()) + "\n");
             }
         }
         int tp = 0, fn = 0, fp = 0, tn = 0, exact = 0, repairsReturned = 0, recheckPassed = 0, repairable = 0;
@@ -169,6 +173,9 @@ public final class FixtureStudy {
                 results.size(), tp, fn, fp, tn, exact, results.size());
         System.out.printf("Repairs: %d returned (of %d labelled repairable), %d passed the recheck%n",
                 repairsReturned, repairable, recheckPassed);
+        System.out.printf("Strict repair: %d of %d repairs leave the original value in the answer and are rejected: %s%n",
+                results.stream().filter(Result::staleAfterRepair).count(), repairsReturned,
+                results.stream().filter(Result::staleAfterRepair).map(r -> r.fixture().id()).toList());
         results.stream().filter(r -> !r.exactMatch()).forEach(r -> System.out.printf(
                 "  MISMATCH %s expected %s observed %s%n", r.fixture().id(), r.fixture().expected(), r.observed()));
         System.out.println("Results written to " + out.toAbsolutePath());
