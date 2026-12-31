@@ -3,6 +3,7 @@
 [![CI](https://github.com/durgadasepalli/nsai-deterministic-gate/actions/workflows/ci.yml/badge.svg)](https://github.com/durgadasepalli/nsai-deterministic-gate/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 ![Java 17 | 21](https://img.shields.io/badge/Java-17%20%7C%2021-orange)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25846738.svg)](https://doi.org/10.5281/zenodo.25846738)
 
 **Deterministic guardrails for LLM output in Spring Boot.** Check AI answers against YAML business rules before users see them. The gate fails closed, reports the exact rule that was broken, and runs locally with `docker compose`.
 
@@ -78,13 +79,13 @@ The library is the `nsai-gate-spring-boot-starter` module; `nsai-gate-demo` is t
 
 Add it from Maven Central:
 ```groovy
-dependencies { implementation 'io.github.durgadasepalli:nsai-gate-spring-boot-starter:1.7.0' }
+dependencies { implementation 'io.github.durgadasepalli:nsai-gate-spring-boot-starter:1.8.0' }
 ```
 ```xml
 <dependency>
     <groupId>io.github.durgadasepalli</groupId>
     <artifactId>nsai-gate-spring-boot-starter</artifactId>
-    <version>1.7.0</version>
+    <version>1.8.0</version>
 </dependency>
 ```
 ```yaml
